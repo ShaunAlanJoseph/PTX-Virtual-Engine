@@ -204,6 +204,7 @@ enum class Token_Type {
 
   // dynamic
   IDENTIFIER,
+  FLOAT,
   HEXADECIMAL,
   OCTAL,
   BINARY,
@@ -280,8 +281,8 @@ constexpr std::array<const char *,
         "TYPE_PRED", "TYPE_V2", "TYPE_V4",
 
         // dynamic
-        "IDENTIFIER", "HEXADECIMAL", "OCTAL", "BINARY", "DECIMAL", "FLOAT32",
-        "FLOAT64", "STRING", "REGISTER_COUNT",
+        "IDENTIFIER", "FLOAT", "HEXADECIMAL", "OCTAL", "BINARY", "DECIMAL",
+        "FLOAT32", "FLOAT64", "STRING", "REGISTER_COUNT",
 
         // punctuation
         "COMMA", "SEMICOLON", "COLON", "LEFT_BRACE", "RIGHT_BRACE",
@@ -492,6 +493,9 @@ class Token {
 public:
   Token_Type type;
   std::string_view raw;
+
+  bool operator==(const Token &other) const;
+  bool operator!=(const Token &other) const;
 };
 
 static const Token ERROR_TOKEN = {Token_Type::ERROR, ""};
@@ -522,6 +526,7 @@ private:
   Token next_string();
   Token next_register_count();
 
+  Token next_float();
   Token next_float32();
   Token next_float64();
 
@@ -529,8 +534,6 @@ private:
   Token next_octal();
   Token next_binary();
   Token next_decimal();
-
-  Token next_version();
 
 public:
   Tokenizer(const std::string &source);

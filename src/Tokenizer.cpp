@@ -8,6 +8,12 @@ const char *token_type_name(Token_Type type) {
   return TOKEN_TYPE_NAMES[static_cast<size_t>(type)];
 }
 
+bool Token::operator==(const Token &other) const {
+  return type == other.type && raw == other.raw;
+}
+
+bool Token::operator!=(const Token &other) const { return !(*this == other); }
+
 std::string_view Tokenizer::view(size_t start, size_t length) {
   return std::string_view(src.data() + start, length);
 }
@@ -70,6 +76,24 @@ Token Tokenizer::next_register_count() {
     return retreat_and_error(start);
   advance();
   return {Token_Type::REGISTER_COUNT, sfx(start)};
+}
+
+Token Tokenizer::next_float() {
+  size_t start = pos;
+  if (!std::isdigit(peek()))
+    return retreat_and_error(start);
+  do {
+    advance();
+  } while (std::isdigit(peek()));
+  if (peek() != '.')
+    return retreat_and_error(start);
+  advance();
+  if (!std::isdigit(peek()))
+    return retreat_and_error(start);
+  do {
+    advance();
+  } while (std::isdigit(peek()));
+  return {Token_Type::FLOAT, sfx(start)};
 }
 
 Token Tokenizer::next_float32() {
@@ -157,30 +181,6 @@ Token Tokenizer::next_decimal() {
   return {Token_Type::DECIMAL, sfx(start)};
 }
 
-Token Tokenizer::next_version() {
-  size_t start = pos;
-  if (peek() != '.' || peek(1) != 'v' || peek(2) != 'e' || peek(3) != 'r' ||
-      peek(4) != 's' || peek(5) != 'i' || peek(6) != 'o' || peek(7) != 'n')
-    return retreat_and_error(start);
-  advance(8);
-  while (std::isspace(peek()))
-    advance();
-  if (!std::isdigit(peek()))
-    return retreat_and_error(start);
-  do {
-    advance();
-  } while (std::isdigit(peek()));
-  if (peek() != '.')
-    return retreat_and_error(start);
-  advance();
-  if (!std::isdigit(peek()))
-    return retreat_and_error(start);
-  do {
-    advance();
-  } while (std::isdigit(peek()));
-  return {Token_Type::DIR_VERSION, sfx(start)};
-}
-
 Tokenizer::Tokenizer(const std::string &source) : src(source), pos(0) {}
 
 Token Tokenizer::next_token() {
@@ -233,6 +233,11 @@ Token Tokenizer::next_token() {
   }
 
   // float
+  {
+    Token token = next_float();
+    if (token != ERROR_TOKEN)
+      return token;
+  }
   if (c == '0' && (peek(1) == 'f' || peek(1) == 'F'))
     return next_float32();
   if (c == '0' && (peek(1) == 'd' || peek(1) == 'D'))
@@ -247,11 +252,6 @@ Token Tokenizer::next_token() {
     return next_octal();
   if (std::isdigit(c))
     return next_decimal();
-
-  // version
-  if (peek() == '.' && peek(1) == 'v' && peek(2) == 'e' && peek(3) == 'r' &&
-      peek(4) == 's' && peek(5) == 'i' && peek(6) == 'o' && peek(7) == 'n')
-    return next_version();
 
   // identifier or directive or instruction
   if (std::isalpha(c) || c == '_' || c == '.' || c == '%' || c == '$') {
