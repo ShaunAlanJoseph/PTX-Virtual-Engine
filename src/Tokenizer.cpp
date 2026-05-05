@@ -22,7 +22,7 @@ void Tokenizer::advance(size_t count) { pos += count; }
 
 Token Tokenizer::retreat_and_error(size_t start) {
   pos = start;
-  return retreat_and_error();
+  return ERROR_TOKEN;
 }
 
 void Tokenizer::skip_whitespace_and_comments() {
@@ -42,7 +42,7 @@ void Tokenizer::skip_whitespace_and_comments() {
 Token Tokenizer::next_string() {
   size_t start = pos;
   if (peek() != '"')
-    return retreat_and_error();
+    return retreat_and_error(start);
   advance();
   while (peek() != '"' && peek() != '\0')
     advance();
@@ -55,15 +55,15 @@ Token Tokenizer::next_string() {
 Token Tokenizer::next_register_count() {
   size_t start = pos;
   if (peek() != '<')
-    return retreat_and_error();
+    return retreat_and_error(start);
   advance();
   if (!std::isdigit(peek()))
-    return retreat_and_error();
+    return retreat_and_error(start);
   do {
     advance();
   } while (std::isdigit(peek()));
   if (peek() != '>')
-    return retreat_and_error();
+    return retreat_and_error(start);
   advance();
   return {Token_Type::REGISTER_COUNT, sfx(start)};
 }
@@ -71,12 +71,12 @@ Token Tokenizer::next_register_count() {
 Token Tokenizer::next_float32() {
   size_t start = pos;
   if (peek() != '0' || peek(1) != 'f' && peek(1) != 'F')
-    return retreat_and_error();
+    return retreat_and_error(start);
   advance(2);
   for (size_t i = 0; i < 8; ++i) {
     char c = peek(i);
     if (!std::isxdigit(c))
-      return retreat_and_error();
+      return retreat_and_error(start);
   }
   advance(8);
   return {Token_Type::FLOAT32, sfx(start)};
@@ -85,12 +85,12 @@ Token Tokenizer::next_float32() {
 Token Tokenizer::next_float64() {
   size_t start = pos;
   if (peek() != '0' || peek(1) != 'd' && peek(1) != 'D')
-    return retreat_and_error();
+    return retreat_and_error(start);
   advance(2);
   for (size_t i = 0; i < 16; ++i) {
     char c = peek(i);
     if (!std::isxdigit(c))
-      return retreat_and_error();
+      return retreat_and_error(start);
   }
   advance(8);
   return {Token_Type::FLOAT32, sfx(start)};
@@ -99,10 +99,10 @@ Token Tokenizer::next_float64() {
 Token Tokenizer::next_hexadecimal() {
   size_t start = pos;
   if (peek() != '0' || peek(1) != 'x' && peek(1) != 'X')
-    return retreat_and_error();
+    return retreat_and_error(start);
   advance(2);
   if (!std::isxdigit(peek()))
-    return retreat_and_error();
+    return retreat_and_error(start);
   do {
     advance();
   } while (std::isxdigit(peek()));
@@ -114,10 +114,10 @@ Token Tokenizer::next_hexadecimal() {
 Token Tokenizer::next_octal() {
   size_t start = pos;
   if (peek() != '0')
-    return retreat_and_error();
+    return retreat_and_error(start);
   advance();
   if (peek() < '0' || peek() > '7')
-    return retreat_and_error();
+    return retreat_and_error(start);
   do {
     advance();
   } while (peek() >= '0' && peek() <= '7');
@@ -129,10 +129,10 @@ Token Tokenizer::next_octal() {
 Token Tokenizer::next_binary() {
   size_t start = pos;
   if (peek() != '0' || peek(1) != 'b' && peek(1) != 'B')
-    return retreat_and_error();
+    return retreat_and_error(start);
   advance(2);
   if (peek() != '0' && peek() != '1')
-    return retreat_and_error();
+    return retreat_and_error(start);
   do {
     advance();
   } while (peek() == '0' || peek() == '1');
@@ -144,7 +144,7 @@ Token Tokenizer::next_binary() {
 Token Tokenizer::next_decimal() {
   size_t start = pos;
   if (!std::isdigit(peek()) || peek() == '0')
-    return retreat_and_error();
+    return retreat_and_error(start);
   do {
     advance();
   } while (std::isdigit(peek()));
@@ -157,20 +157,20 @@ Token Tokenizer::next_version() {
   size_t start = pos;
   if (peek() != '.' || peek(1) != 'v' || peek(2) != 'e' || peek(3) != 'r' ||
       peek(4) != 's' || peek(5) != 'i' || peek(6) != 'o' || peek(7) != 'n')
-    return retreat_and_error();
+    return retreat_and_error(start);
   advance(8);
   while (std::isspace(peek()))
     advance();
   if (!std::isdigit(peek()))
-    return retreat_and_error();
+    return retreat_and_error(start);
   do {
     advance();
   } while (std::isdigit(peek()));
   if (peek() != '.')
-    return retreat_and_error();
+    return retreat_and_error(start);
   advance();
   if (!std::isdigit(peek()))
-    return retreat_and_error();
+    return retreat_and_error(start);
   do {
     advance();
   } while (std::isdigit(peek()));
@@ -263,7 +263,7 @@ Token Tokenizer::next_token() {
     return {Token_Type::IDENTIFIER, raw};
   }
 
-  return retreat_and_error();
+  return retreat_and_error(start);
 }
 
 std::vector<Token> Tokenizer::tokenize() {

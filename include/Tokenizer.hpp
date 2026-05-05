@@ -199,6 +199,8 @@ enum class Token_Type {
   TYPE_B64,
   TYPE_B128,
   TYPE_PRED,
+  TYPE_V2,
+  TYPE_V4,
 
   // dynamic
   IDENTIFIER,
@@ -480,7 +482,9 @@ static const std::unordered_map<std::string_view, Token_Type> KEYWORDS = {
     {".b32", Token_Type::TYPE_B32},
     {".b64", Token_Type::TYPE_B64},
     {".b128", Token_Type::TYPE_B128},
-    {".pred", Token_Type::TYPE_PRED}};
+    {".pred", Token_Type::TYPE_PRED},
+    {".v2", Token_Type::TYPE_V2},
+    {".v4", Token_Type::TYPE_V4}};
 
 class Token {
 public:
@@ -508,8 +512,8 @@ private:
   // Advance the current position by `count` characters.
   void advance(size_t count = 1);
 
-  // Retreat the current position by `count` characters and return ERROR_TOKEN.
-  Token retreat_and_error(size_t count = 1);
+  // Retreat the position to `start` and return ERROR_TOKEN.
+  Token retreat_and_error(size_t start);
 
   void skip_whitespace_and_comments();
 
