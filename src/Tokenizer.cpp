@@ -4,8 +4,8 @@
 #include <cstddef>
 #include <iostream>
 
-const char *token_type_name(Token_Type type) {
-  return TOKEN_TYPE_NAMES[static_cast<size_t>(type)];
+std::string token_type_name(Token_Type type) {
+  return std::string(TOKEN_TYPE_NAMES[static_cast<size_t>(type)]);
 }
 
 bool Token::operator==(const Token &other) const {
@@ -60,22 +60,6 @@ Token Tokenizer::next_string() {
     return retreat_and_error(start);
   advance();
   return {Token_Type::STRING, sfx(start)};
-}
-
-Token Tokenizer::next_register_count() {
-  size_t start = pos;
-  if (peek() != '<')
-    return retreat_and_error(start);
-  advance();
-  if (!std::isdigit(peek()))
-    return retreat_and_error(start);
-  do {
-    advance();
-  } while (std::isdigit(peek()));
-  if (peek() != '>')
-    return retreat_and_error(start);
-  advance();
-  return {Token_Type::REGISTER_COUNT, sfx(start)};
 }
 
 Token Tokenizer::next_float() {
@@ -220,6 +204,12 @@ Token Tokenizer::next_token() {
   case ']':
     advance();
     return {Token_Type::RIGHT_BRACKET, sfx(start)};
+  case '<':
+    advance();
+    return {Token_Type::LEFT_ANGLE, sfx(start)};
+  case '>':
+    advance();
+    return {Token_Type::RIGHT_ANGLE, sfx(start)};
   case '@':
     advance();
     return {Token_Type::AT, sfx(start)};
@@ -228,8 +218,6 @@ Token Tokenizer::next_token() {
     return {Token_Type::BANG, sfx(start)};
   case '"':
     return next_string();
-  case '<':
-    return next_register_count();
   }
 
   // float

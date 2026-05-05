@@ -212,7 +212,6 @@ enum class Token_Type {
   FLOAT32,
   FLOAT64,
   STRING,
-  REGISTER_COUNT,
 
   // punctuation
   COMMA,
@@ -224,11 +223,14 @@ enum class Token_Type {
   RIGHT_PAREN,
   LEFT_BRACKET,
   RIGHT_BRACKET,
+  LEFT_ANGLE,
+  RIGHT_ANGLE,
   AT,
   BANG,
 
   // MISC
   ERROR,
+  ANY,
   END_OF_FILE
 };
 
@@ -282,17 +284,17 @@ constexpr std::array<const char *,
 
         // dynamic
         "IDENTIFIER", "FLOAT", "HEXADECIMAL", "OCTAL", "BINARY", "DECIMAL",
-        "FLOAT32", "FLOAT64", "STRING", "REGISTER_COUNT",
+        "FLOAT32", "FLOAT64", "STRING",
 
         // punctuation
         "COMMA", "SEMICOLON", "COLON", "LEFT_BRACE", "RIGHT_BRACE",
-        "LEFT_PAREN", "RIGHT_PAREN", "LEFT_BRACKET", "RIGHT_BRACKET", "AT",
-        "BANG",
+        "LEFT_PAREN", "RIGHT_PAREN", "LEFT_BRACKET", "RIGHT_BRACKET",
+        "LEFT_ANGLE", "RIGHT_ANGLE", "AT", "BANG",
 
         // MISC
-        "ERROR", "END_OF_FILE"};
+        "ERROR", "ANY", "END_OF_FILE"};
 
-const char *token_type_name(Token_Type type);
+std::string token_type_name(Token_Type type);
 
 static const std::unordered_map<std::string_view, Token_Type> KEYWORDS = {
     // directive
@@ -524,7 +526,6 @@ private:
   void skip_whitespace_and_comments();
 
   Token next_string();
-  Token next_register_count();
 
   Token next_float();
   Token next_float32();
