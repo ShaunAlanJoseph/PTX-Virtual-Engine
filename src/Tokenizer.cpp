@@ -4,6 +4,10 @@
 #include <cstddef>
 #include <iostream>
 
+const char *token_type_name(Token_Type type) {
+  return TOKEN_TYPE_NAMES[static_cast<size_t>(type)];
+}
+
 std::string_view Tokenizer::view(size_t start, size_t length) {
   return std::string_view(src.data() + start, length);
 }
@@ -283,8 +287,7 @@ std::vector<Token> Tokenizer::tokenize() {
   }
 
   for (Token &token : tokens)
-    std::cout << TOKEN_TYPE_NAMES[static_cast<size_t>(token.type)] << ": "
-              << token.raw << std::endl;
+    std::cout << token_type_name(token.type) << ": " << token.raw << std::endl;
 
   if (error) {
     size_t start = pos;

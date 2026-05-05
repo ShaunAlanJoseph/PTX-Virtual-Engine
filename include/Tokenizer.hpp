@@ -277,7 +277,7 @@ constexpr std::array<const char *,
         "TYPE_S8", "TYPE_S16", "TYPE_S32", "TYPE_S64", "TYPE_U8", "TYPE_U16",
         "TYPE_U32", "TYPE_U64", "TYPE_F16", "TYPE_F16X2", "TYPE_F32",
         "TYPE_F64", "TYPE_B8", "TYPE_B16", "TYPE_B32", "TYPE_B64", "TYPE_B128",
-        "TYPE_PRED",
+        "TYPE_PRED", "TYPE_V2", "TYPE_V4",
 
         // dynamic
         "IDENTIFIER", "HEXADECIMAL", "OCTAL", "BINARY", "DECIMAL", "FLOAT32",
@@ -290,6 +290,8 @@ constexpr std::array<const char *,
 
         // MISC
         "ERROR", "END_OF_FILE"};
+
+const char *token_type_name(Token_Type type);
 
 static const std::unordered_map<std::string_view, Token_Type> KEYWORDS = {
     // directive
