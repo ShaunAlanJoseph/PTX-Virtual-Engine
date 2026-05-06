@@ -167,12 +167,7 @@ enum class Opcode {
   SETMAXNREG
 };
 
-class Statement { // future proofing
-public:
-  std::string label;
-
-  virtual ~Statement() = default;
-};
+enum Operand_Type { SCALAR, ADDRESS, VECTOR, ARRAY };
 
 class Variable {
 public:
@@ -185,8 +180,33 @@ public:
 
 class Operand {
 public:
+  Operand_Type operand_type;
+
+  Operand(Operand_Type type) : operand_type(type) {}
+
+  virtual ~Operand() = default;
+};
+
+class Scalar_Operand : public Operand {
+public:
   std::string name;
-  bool is_address;
+
+  Scalar_Operand() : Operand(Operand_Type::SCALAR) {}
+};
+
+class Address_Operand : public Operand {
+public:
+  std::string name;
+  size_t offset;
+
+  Address_Operand() : Operand(Operand_Type::ADDRESS) {}
+};
+
+class Statement { // future proofing
+public:
+  std::string label;
+
+  virtual ~Statement() = default;
 };
 
 class Instruction : public Statement {
@@ -195,7 +215,7 @@ public:
   bool negate_predicate;
   Opcode opcode;
   std::vector<std::string> modifiers;
-  std::vector<Operand> operands;
+  std::vector<std::unique_ptr<Operand>> operands;
 };
 
 class Function {

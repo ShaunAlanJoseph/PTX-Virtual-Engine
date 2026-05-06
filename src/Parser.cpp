@@ -24,7 +24,8 @@ Token Parser::consume(Token_Type type) {
   return token;
 }
 
-bool match_state_space(Token_Type type) {
+bool Parser::match_state_space() {
+  Token_Type type = peek().type;
   return type == Token_Type::DIR_REG || type == Token_Type::DIR_SREG ||
          type == Token_Type::DIR_CONST || type == Token_Type::DIR_GLOBAL ||
          type == Token_Type::DIR_LOCAL || type == Token_Type::DIR_PARAM ||
@@ -617,9 +618,33 @@ std::unique_ptr<Instruction> Parser::parse_instruction() {
                              token_type_name(token.type));
   }
 
-  // TODO: modifiers
+  // modifiers
+  while (peek().raw[0] == '.')
+    instr->modifiers.emplace_back(consume().raw);
 
-  // TODO: operands
+  // operands
+  while (!match(Token_Type::SEMICOLON)) {
+    if (!instr->operands.empty())
+      consume(Token_Type::COMMA);
+    if (match(Token_Type::IDENTIFIER)) {
+      // scalar operand
+      auto operand = std::make_unique<Scalar_Operand>();
+      operand->name = consume(Token_Type::IDENTIFIER).raw;
+      instr->operands.push_back(std::move(operand));
+    } else {
+      // address operand
+      consume(Token_Type::LEFT_BRACKET);
+      auto operand = std::make_unique<Address_Operand>();
+      if (match(Token_Type::IDENTIFIER)) {
+        operand->name = consume(Token_Type::IDENTIFIER).raw;
+      } else {
+        operand->offset =
+            std::stoul(std::string(consume(Token_Type::DECIMAL).raw));
+      }
+      consume(Token_Type::RIGHT_BRACKET);
+      instr->operands.push_back(std::move(operand));
+    }
+  }
 
   consume(Token_Type::SEMICOLON);
   return instr;
@@ -676,6 +701,17 @@ PTX_Module Parser::parse() {
   ptx.version = parse_version();
   ptx.targets = parse_targets();
   ptx.address_size = parse_address_size();
+
+  while (!match(Token_Type::END_OF_FILE)) {
+    if (match_state_space()) {
+      for (const auto &var : parse_variables())
+        ptx.variables.push_back(var);
+    } else if (match(Token_Type::DIR_ENTRY) || match(Token_Type::DIR_FUNC)) {
+      ptx.functions.push_back(parse_function());
+    } else {
+      consume();
+    }
+  }
 
   return ptx;
 }

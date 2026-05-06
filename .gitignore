@@ -1,6 +1,7 @@
 # Files to ignore
 a.out
 compile_flags.txt
+codebook.toml
 
 # Folders to ignore
 .zed/
